@@ -1,0 +1,13 @@
+[server]
+headless = true
+maxUploadSize = 50
+enableXsrfProtection = true
+
+[browser]
+# Streamlit sends anonymous usage stats by default. OpenQuote promises that
+# nothing leaves your server, so this stays off.
+gatherUsageStats = false
+
+[client]
+toolbarMode = "viewer"
+showErrorDetails = "none"

@@ -1,0 +1,63 @@
+# OpenQuote cost model. Edit freely: every number here is yours.
+# Price = material + machining + setup + programming + finish, then margin and rush.
+# The quantity discount applies to machining only (setup is already shared across the order).
+
+shop:
+  currency: "$"
+  contact: ""                      # shown with "needs a manual quote", e.g. "sales@yourshop.com"
+  machine_rate_per_hour: 85.0      # milling hourly rate
+  setup_cost: 60.0                 # one-time per order: fixturing + CAM for the first setup
+  extra_setup_cost: 25.0           # one-time per order, for each additional setup (flip / side holes)
+  programmer_rate_per_hour: 60.0   # CAM programming, billed once per order
+  material_waste_pct: 8.0          # saw kerf and drop-off added to material
+  min_material_charge: 4.0         # per order: a bar or plate has to be bought
+  margin_pct: 25.0
+  stock_margin_mm: 3.0             # extra stock on each side of the bbox
+  max_envelope_mm: [600, 400, 300] # larger parts go to manual review
+  # The thinnest side of a part is cut from the next plate size up. [] = use stock_margin_mm instead.
+  stock_thicknesses_mm: [3, 4, 5, 6, 8, 10, 12, 15, 16, 20, 25, 30, 32, 40, 50, 60, 75, 80, 100]
+
+machining:
+  mrr_cm3_per_min: 8.0             # material removal rate (roughing)
+  planar_min_per_cm2: 0.005        # flat faces (face mill / pocket floors and walls)
+  finishing_min_per_cm2: 0.05      # curved surfaces (bores, fillets, contours): slower finishing passes
+  time_scale: 1.0                  # multiplies all machine minutes. Set it with: python -m openquote.calibrate
+  programming_base_min: 10.0       # CAM time for the simplest part
+  programming_min_per_face: 0.3    # added per CAD face (complexity)
+  min_per_hole: 0.8
+  min_per_face: 0.05
+  base_handling_min: 5.0           # load/unload/inspect per part
+  extra_setup_handling_min: 5.0    # same, for each additional setup of every part
+
+materials:                         # price/kg, density g/cm3, machinability = cutting speed relative to 6061
+  "Aluminum 6061":   { price_per_kg: 6.0,  density: 2.70, machinability: 1.0 }
+  "Aluminum 7075":   { price_per_kg: 9.0,  density: 2.81, machinability: 0.8 }
+  "Mild steel 1018": { price_per_kg: 3.0,  density: 7.87, machinability: 0.4 }
+  "Stainless 304":   { price_per_kg: 8.0,  density: 8.00, machinability: 0.25 }
+  "Brass C360":      { price_per_kg: 11.0, density: 8.50, machinability: 1.0 }
+  "Delrin (POM)":    { price_per_kg: 9.0,  density: 1.41, machinability: 1.2 }
+
+finishes:
+  "As machined":     { per_part: 0.0,  lead_days: 0 }
+  "Bead blast":      { per_part: 4.0,  lead_days: 1 }
+  "Anodize type II": { per_part: 12.0, lead_days: 4 }
+
+quantity_discounts:                # qty >= key -> % off machining time cost
+  1: 0
+  10: 8
+  50: 15
+  100: 22
+
+lead_time:
+  base_days: 3
+  hours_per_day: 6.0               # machine hours available per day for this job
+  rush_multiplier: 1.5
+
+review_rules:                      # any trigger -> "request manual quote"
+  max_hole_count: 60
+  min_dimension_mm: 1.0
+  max_quantity: 1000               # above this, a human should quote
+  max_lead_days: 60                # estimated lead time above this -> human
+
+ui:
+  show_breakdown: true             # false hides the cost breakdown from customers
